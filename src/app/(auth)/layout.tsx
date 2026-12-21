@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { count, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { organisations } from "@/db/schema";
@@ -13,8 +14,14 @@ import { Logo } from "@/components/logo";
  * Les trois chiffres étaient ÉCRITS EN DUR — « 104 », « 51 », « 2 ». Ils sont restés justes
  * par hasard, le temps que le portefeuille ne bouge pas ; ils seraient devenus faux au premier
  * import, sur la page que tout le monde voit en premier. Ils sont comptés.
+ *
+ * `connection()` avant de compter : cette coquille ne lit ni cookie ni en-tête, Next la
+ * tenait donc pour prérendrable et interrogeait la base PENDANT `next build` — qui échouait
+ * sur le serveur de build, où `DATABASE_URL` n'existe pas et n'a pas à exister. Et un compte
+ * figé à la construction serait redevenu un chiffre écrit en dur.
  */
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+  await connection();
   const [[startups], [pme]] = await Promise.all([
     db.select({ n: count() }).from(organisations).where(eq(organisations.type, "startup")),
     db.select({ n: count() }).from(organisations).where(eq(organisations.type, "pme")),
